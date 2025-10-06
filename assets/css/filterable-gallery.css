@@ -1,0 +1,213 @@
+/*
+ * Basic styling for the Filterable Gallery Elementor Pro widget.
+ *
+ * These styles are deliberately minimal. They provide a sensible layout for the
+ * filter bar, items grid, and pagination. Site owners can override these rules
+ * in the Elementor editor or within their theme. The plugin also exposes
+ * Elementor controls for typography and colors on certain elements.
+ */
+
+.fgep-wrapper {
+    width: 100%;
+    margin: 0 auto;
+}
+
+.fgep-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+	justify-content: space-between;
+}
+
+.fgep-filter a {
+    text-decoration: none;
+    padding: 0.4rem 0.75rem;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+	background-color: #E5E5E5;
+	color: #4a4a4a;
+}
+
+.fgep-filter a.active,
+.fgep-filter a:hover {
+    background-color: #0073aa;
+    color: #fff;
+    border-color: #0073aa;
+}
+
+.filters-and-reset {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.fgep-terms {
+    display: flex;
+    gap: 10px;
+}
+
+#fgep-search {
+    flex: 1;
+    min-width: 150px;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+	max-width: 225px;
+}
+
+.fgep-container.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.fgep-items {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+	row-gap: 2rem;
+}
+
+
+.fgep-item {
+    /*border: 1px solid #f0f0f0;*/
+    border-radius: 4px;
+    overflow: hidden;
+    text-align: center;
+    background-color: #fff;
+    transition: transform 0.2s ease;
+}
+
+/* Placeholder for items without a featured image */
+.fgep-placeholder {
+    width: 100%;
+    padding-top: 56.25%; /* 16:9 ratio */
+    background-color: #f4f4f4;
+}
+
+/* Modal overlay and content */
+.fgep-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 1rem;
+}
+
+.fgep-modal {
+    background: #fff;
+    max-width: 800px;
+    width: 100%;
+    padding: 1rem;
+	padding-top: 1.5rem;
+    border-radius: 4px;
+    position: relative;
+    overflow-y: auto;
+    max-height: 90vh;
+}
+
+.fgep-modal-close {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.5rem;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #333;
+}
+
+.fgep-video-wrapper {
+    position: relative;
+    padding-bottom: 56.25%;
+    height: 0;
+    overflow: hidden;
+    margin-bottom: 2.5rem;
+}
+
+.fgep-video-wrapper iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+h3.fgep-modal-title{
+	font-size: 1.25rem;
+	color: #7cb3d0;
+	margin-bottom: 1rem;
+}
+
+p.fgep-modal-description{
+	
+}
+
+p.fgep-modal-tags svg {
+    margin-bottom: -6px;
+}
+
+.fgep-video {
+    width: 100%;
+    height: auto;
+    margin-bottom: 1rem;
+}
+
+.fgep-item:hover {
+    transform: translateY(-3px);
+}
+
+.fgep-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+	border-radius: 8px;
+}
+
+.fgep-item .fgep-title {
+    font-size: 1rem;
+	color: #7CB3D0;   
+}
+
+.fgep-item h4.fgep-title{
+	margin-top: 20px !important;
+}
+
+.fgep-pagination {
+    margin-top: 4rem;
+    text-align: left;
+}
+
+.fgep-pagination a {
+    display: inline-block;
+    margin: 0 0.25rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    text-decoration: none;
+    color: #0073aa;
+}
+
+.fgep-pagination a.active,
+.fgep-pagination a:hover {
+    background-color: #0073aa;
+    color: #fff;
+    border-color: #0073aa;
+}
+
+.fgep-no-results,
+.fgep-error {
+    text-align: center;
+    font-style: italic;
+    color: #777;
+}

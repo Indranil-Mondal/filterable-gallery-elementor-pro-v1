@@ -1,0 +1,229 @@
+<?php
+/**
+ * Plugin Name: Filterable Gallery Elementor Pro
+ * Description: Adds a filterable gallery widget for Elementor with category filters, live search, and AJAX pagination.
+ * Version: 1.0.0
+ * Author: Indranil Mondal
+ * Author URI: https://www.linkedin.com/in/indranil-mondal-26b053a7/
+ *
+ * This plugin registers a custom Elementor widget that renders a gallery of images or other media
+ * attachments. The gallery includes a category filter bar (including an “All” tab), a search box
+ * for live searching across item titles, and numeric pagination. Filtering, searching and
+ * pagination all happen via AJAX so the page never fully reloads. Images are lazy‑loaded for
+ * better performance.
+ */
+
+// Abort if this file is called directly.
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+// Main plugin class wrapper – currently unused but reserved for future extension.
+//
+// Guard against redeclaring the class if another plugin with the same
+// class name is loaded. This prevents fatal errors on activation.
+if (!class_exists('FGEP_Plugin')) :
+class FGEP_Plugin {
+
+    /**
+     * Initialize plugin hooks.
+     */
+    public static function init() {
+        // Register Elementor widget once Elementor is loaded. Hook into both hooks for
+        // backwards compatibility with older Elementor versions.
+        add_action('elementor/widgets/register', [__CLASS__, 'register_widget']);
+        add_action('elementor/widgets/widgets_registered', [__CLASS__, 'register_widget']);
+        // Enqueue scripts and styles on the front‑end.
+        add_action('wp_enqueue_scripts', [__CLASS__, 'enqueue_assets']);
+        // Register AJAX handlers for filtering/search/pagination.
+        add_action('wp_ajax_fgep_filter_items', [__CLASS__, 'ajax_filter_items']);
+        add_action('wp_ajax_nopriv_fgep_filter_items', [__CLASS__, 'ajax_filter_items']);
+    }
+
+    /**
+     * Register the Elementor widget class.
+     *
+     * @param \Elementor\Widgets_Manager $widgets_manager
+     */
+    public static function register_widget($widgets_manager) {
+        // Only include our widget if Elementor is active.
+        if (!did_action('elementor/loaded')) {
+            return;
+        }
+        require_once plugin_dir_path(__FILE__) . 'widgets/filterable-gallery-widget.php';
+        // Register the widget type with Elementor using our unique class name.
+        $widgets_manager->register(new \FGEP_Filterable_Gallery_Widget());
+    }
+
+    /**
+     * Enqueue JavaScript and CSS for the gallery.
+     */
+    public static function enqueue_assets() {
+        // Register but don’t enqueue immediately; the widget will enqueue when needed.
+        wp_register_style(
+            'fgep-gallery-css',
+            plugin_dir_url(__FILE__) . 'assets/css/filterable-gallery.css',
+            [],
+            '2.1.3'
+        );
+        wp_register_script(
+            'fgep-gallery-js',
+            plugin_dir_url(__FILE__) . 'assets/js/filterable-gallery.js',
+            ['jquery'],
+            '2.1.3',
+            true
+        );
+    }
+
+    /**
+     * AJAX callback for returning filtered gallery markup.
+     *
+     * Expects POST parameters:
+     * - nonce: a security nonce that must be verified
+     * - category: a taxonomy term slug or 'all'
+     * - search: a search string
+     * - page: the desired page number (integer >= 1)
+     */
+    public static function ajax_filter_items() {
+        // Verify nonce for security.
+        $nonce = isset($_POST['nonce']) ? sanitize_text_field($_POST['nonce']) : '';
+        if (!wp_verify_nonce($nonce, 'fgep_nonce')) {
+            wp_send_json_error('Invalid nonce');
+        }
+
+        // Sanitize inputs from the request.
+        $term_slug = isset($_POST['term']) ? sanitize_text_field($_POST['term']) : 'all';
+        $search    = isset($_POST['search']) ? sanitize_text_field($_POST['search']) : '';
+        $paged     = isset($_POST['page']) ? absint($_POST['page']) : 1;
+        if ($paged < 1) {
+            $paged = 1;
+        }
+        $per_page  = isset($_POST['per_page']) ? absint($_POST['per_page']) : 6;
+        if ($per_page < 1) {
+            $per_page = 6;
+        }
+        $post_type = isset($_POST['post_type']) ? sanitize_key($_POST['post_type']) : 'post';
+        $taxonomy  = isset($_POST['taxonomy']) ? sanitize_key($_POST['taxonomy']) : '';
+        $meta_key  = isset($_POST['meta_key']) ? sanitize_key($_POST['meta_key']) : '';
+
+        // Build query arguments for retrieving posts.
+        $args = [
+            'post_type'      => $post_type,
+            'posts_per_page' => $per_page,
+            'paged'          => $paged,
+            'post_status'    => 'publish',
+        ];
+        // Apply taxonomy filter if a specific term is selected and taxonomy exists.
+        if ($term_slug && $term_slug !== 'all' && $taxonomy && taxonomy_exists($taxonomy)) {
+            $args['tax_query'] = [
+                [
+                    'taxonomy' => $taxonomy,
+                    'field'    => 'slug',
+                    'terms'    => $term_slug,
+                ],
+            ];
+        }
+        // Apply search filter if provided.
+        if ($search) {
+            $args['s'] = $search;
+        }
+
+        $query = new WP_Query($args);
+
+        // Build items HTML.
+        ob_start();
+        if ($query->have_posts()) {
+            echo '<div class="fgep-items">';
+            while ($query->have_posts()) {
+                $query->the_post();
+                // Determine category slugs for data attribute.
+                $cat_slugs = '';
+                if ($taxonomy && taxonomy_exists($taxonomy)) {
+                    $post_terms = wp_get_post_terms(get_the_ID(), $taxonomy, ['fields' => 'slugs']);
+                    if (!is_wp_error($post_terms) && !empty($post_terms)) {
+                        $cat_slugs = implode(' ', $post_terms);
+                    }
+                }
+                // Featured image.
+                $thumb_url = get_the_post_thumbnail_url(get_the_ID(), 'large');
+                // Video URL from meta.
+                $video_url = $meta_key ? get_post_meta(get_the_ID(), $meta_key, true) : '';
+                // Description/excerpt.
+                $desc = has_excerpt() ? get_the_excerpt() : wp_trim_words(get_the_content(), 30, '');
+                // Tags list.
+                $tags_list = wp_get_post_terms(get_the_ID(), $taxonomy, ['fields' => 'names']);
+                $tags_str  = (!is_wp_error($tags_list) && !empty($tags_list)) ? implode(', ', $tags_list) : '';
+                ?>
+                <div class="fgep-item" data-categories="<?php echo esc_attr($cat_slugs); ?>" data-video="<?php echo esc_attr($video_url); ?>" data-title="<?php echo esc_attr(get_the_title()); ?>" data-description="<?php echo esc_attr($desc); ?>" data-tags="<?php echo esc_attr($tags_str); ?>">
+                    <?php if ($thumb_url) { ?>
+                        <img src="<?php echo esc_url($thumb_url); ?>" alt="<?php echo esc_attr(get_the_title()); ?>" loading="lazy" />
+                    <?php } else { ?>
+                        <div class="fgep-placeholder"></div>
+                    <?php } ?>
+                    <h4 class="fgep-title"><?php echo esc_html(get_the_title()); ?></h4>
+                </div>
+                <?php
+            }
+            echo '</div><!-- .fgep-items -->';
+        } else {
+            echo '<p class="fgep-no-results">' . esc_html__('No items found.', 'filterable-gallery-elementor-pro') . '</p>';
+        }
+        $items_html = ob_get_clean();
+        wp_reset_postdata();
+
+        // Build pagination HTML.
+        $pagination_html = '';
+        $total_pages = $query->max_num_pages;
+        if ($total_pages > 1) {
+            ob_start();
+            echo '<div class="fgep-pagination">';
+            for ($i = 1; $i <= $total_pages; $i++) {
+                $active = ($i === $paged) ? ' active' : '';
+                echo '<a href="#" class="fgep-page' . $active . '" data-page="' . esc_attr($i) . '">' . esc_html($i) . '</a>';
+            }
+            echo '</div><!-- .fgep-pagination -->';
+            $pagination_html = ob_get_clean();
+        }
+
+        // Determine which terms to return for the filter bar. If a specific term is selected
+        // and taxonomy exists, return its child terms; otherwise return top‑level terms.
+        $terms_html = '';
+        if ($taxonomy && taxonomy_exists($taxonomy)) {
+            $term_args = [
+                'taxonomy'   => $taxonomy,
+                'hide_empty' => false,
+            ];
+            if ($term_slug && $term_slug !== 'all') {
+                $selected_term = get_term_by('slug', $term_slug, $taxonomy);
+                if ($selected_term && !is_wp_error($selected_term)) {
+                    $term_args['parent'] = $selected_term->term_id;
+                }
+            } else {
+                $term_args['parent'] = 0;
+            }
+            $term_list = get_terms($term_args);
+            ob_start();
+            echo '<a href="#" class="fgep-term' . (($term_slug === 'all') ? ' active' : '') . '" data-term="all">' . esc_html__('All', 'filterable-gallery-elementor-pro') . '</a>';
+            if (!is_wp_error($term_list) && !empty($term_list)) {
+                foreach ($term_list as $t) {
+                    $active = ($term_slug === $t->slug) ? ' active' : '';
+                    echo '<a href="#" class="fgep-term' . $active . '" data-term="' . esc_attr($t->slug) . '">' . esc_html($t->name) . '</a>';
+                }
+            }
+            $terms_html = ob_get_clean();
+        }
+
+        // Construct JSON response with separate segments.
+        wp_send_json_success([
+            'items_html'      => $items_html,
+            'pagination_html' => $pagination_html,
+            'terms_html'      => $terms_html,
+        ]);
+    }
+}
+endif; // end class_exists check
+
+// Kick things off only if the class is defined.
+if (class_exists('FGEP_Plugin')) {
+    FGEP_Plugin::init();
+}
