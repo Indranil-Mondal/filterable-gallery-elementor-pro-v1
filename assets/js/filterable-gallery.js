@@ -27,7 +27,8 @@
             per_page: fgep_ajax.per_page || 6,
             post_type: fgep_ajax.post_type,
             taxonomy: fgep_ajax.taxonomy,
-            meta_key: fgep_ajax.meta_key
+            meta_key: fgep_ajax.meta_key,
+            template_id: fgep_ajax.template_id || 0
         };
         $.ajax({
             url: fgep_ajax.ajax_url,
@@ -57,14 +58,10 @@
     }
 	
 	function getYouTubeEmbedUrl(url) {
-	  // Match the video ID from different YouTube URL formats
-	  const regex = /(?:youtube\.com\/.*v=|youtu\.be\/)([^&?/]+)/;
-	  const match = url.match(regex);
-
-	  if (match && match[1]) {
-		return "https://www.youtube.com/embed/" + match[1];
-	  }
-	  return null; // invalid URL
+		// Regular expression to match YouTube video IDs from various URL formats.
+		const regex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+		const match = url.match(regex);
+		return match ? "https://www.youtube.com/embed/" + match[1] + "?autoplay=1" : null;
 	}
 
 
@@ -109,12 +106,11 @@
         });
 
         // Live search handler (debounced to reduce requests).
-        var handleSearch = debounce(function () {
+        $wrapper.on('keyup', '#fgep-search', debounce(function () {
             var searchTerm = $(this).val();
-            var category = $wrapper.find('.fgep-filter a.active').data('category');
-            loadItems(category, searchTerm, 1);
-        }, 300);
-        $wrapper.on('keyup', '#fgep-search', handleSearch);
+            var termSlug = $wrapper.find('.fgep-terms a.active').data('term');
+            loadItems(termSlug, searchTerm, 1);
+        }, 300));
 
         // Pagination click handler.
         $wrapper.on('click', '.fgep-pagination a', function (e) {
@@ -181,6 +177,13 @@
         $('body').on('click', '.fgep-modal-close, .fgep-modal-overlay', function (e) {
             // Only close if clicking the overlay or close button.
             if ($(e.target).hasClass('fgep-modal-overlay') || $(e.target).hasClass('fgep-modal-close')) {
+                $('.fgep-modal-overlay').remove();
+            }
+        });
+
+        // Also close modal on escape key press.
+        $(document).on('keyup', function (e) {
+            if (e.key === "Escape") {
                 $('.fgep-modal-overlay').remove();
             }
         });

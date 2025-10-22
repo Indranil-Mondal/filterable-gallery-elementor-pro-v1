@@ -33,7 +33,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
      * @return string Widget title.
      */
     public function get_title() {
-        return __('Filterable Gallery', 'filterable-gallery-elementor-pro');
+        return __('Filterable Gallery', 'filterable-gallery-for-elementor');
     }
 
     /**
@@ -62,7 +62,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $this->start_controls_section(
             'section_content',
             [
-                'label' => __('Content', 'filterable-gallery-elementor-pro'),
+                'label' => __('Content', 'filterable-gallery-for-elementor'),
                 'tab'   => Controls_Manager::TAB_CONTENT,
             ]
         );
@@ -70,7 +70,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $this->add_control(
             'items_per_page',
             [
-                'label'   => __('Items per page', 'filterable-gallery-elementor-pro'),
+                'label'   => __('Items per page', 'filterable-gallery-for-elementor'),
                 'type'    => Controls_Manager::NUMBER,
                 'default' => 6,
                 'min'     => 1,
@@ -86,10 +86,10 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $this->add_control(
             'post_type',
             [
-                'label'   => __('Post Type', 'filterable-gallery-elementor-pro'),
+                'label'   => __('Post Type', 'filterable-gallery-for-elementor'),
                 'type'    => Controls_Manager::SELECT,
                 'options' => $post_type_options,
-                'default' => 'post',
+                'default' => 'fgep_gallery_item',
             ]
         );
 
@@ -97,10 +97,10 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $this->add_control(
             'taxonomy_key',
             [
-                'label'       => __('Taxonomy Slug', 'filterable-gallery-elementor-pro'),
+                'label'       => __('Taxonomy Slug', 'filterable-gallery-for-elementor'),
                 'type'        => Controls_Manager::TEXT,
-                'default'     => 'category',
-                'description' => __('Enter the taxonomy slug used for categories (e.g., category, genre).', 'filterable-gallery-elementor-pro'),
+                'default'     => 'fgep_gallery_category',
+                'description' => __('Enter the taxonomy slug used for categories (e.g., category, genre).', 'filterable-gallery-for-elementor'),
             ]
         );
 
@@ -108,21 +108,21 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $this->add_control(
             'meta_key',
             [
-                'label'       => __('Video Meta Key', 'filterable-gallery-elementor-pro'),
+                'label'       => __('Video Meta Key', 'filterable-gallery-for-elementor'),
                 'type'        => Controls_Manager::TEXT,
-                'default'     => '',
-                'description' => __('Enter the custom field key that stores the video URL for each post.', 'filterable-gallery-elementor-pro'),
+                'default'     => '_fgep_video_url',
+                'description' => __('Enter the custom field key that stores the video URL for each post.', 'filterable-gallery-for-elementor'),
             ]
         );
 
-        // Optional control for Elementor loop template ID (not currently implemented).
+        // Let user select an Elementor loop template.
         $this->add_control(
-            'loop_id',
+            'loop_template',
             [
-                'label'       => __('Loop Template ID', 'filterable-gallery-elementor-pro'),
-                'type'        => Controls_Manager::NUMBER,
-                'default'     => '',
-                'description' => __('Optional: supply an Elementor loop template ID for card design (not used in this version).', 'filterable-gallery-elementor-pro'),
+                'label'       => __('Loop Template', 'filterable-gallery-for-elementor'),
+                'type'        => \Elementor\Controls_Manager::SELECT,
+                'options'     => $this->get_elementor_templates(),
+                'description' => __('Select an Elementor template to use for the gallery items. If none is selected, a default layout will be used.', 'filterable-gallery-for-elementor'),
             ]
         );
 
@@ -132,14 +132,14 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $this->start_controls_section(
             'section_filter_style',
             [
-                'label' => __('Filter Bar', 'filterable-gallery-elementor-pro'),
+                'label' => __('Filter Bar', 'filterable-gallery-for-elementor'),
                 'tab'   => Controls_Manager::TAB_STYLE,
             ]
         );
         $this->add_control(
             'filter_color',
             [
-                'label'     => __('Filter Text Color', 'filterable-gallery-elementor-pro'),
+                'label'     => __('Filter Text Color', 'filterable-gallery-for-elementor'),
                 'type'      => Controls_Manager::COLOR,
                 'selectors' => [
                     '{{WRAPPER}} .fgep-filter a' => 'color: {{VALUE}}',
@@ -159,7 +159,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $this->start_controls_section(
             'section_items_style',
             [
-                'label' => __('Items', 'filterable-gallery-elementor-pro'),
+                'label' => __('Items', 'filterable-gallery-for-elementor'),
                 'tab'   => Controls_Manager::TAB_STYLE,
             ]
         );
@@ -173,7 +173,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $this->add_control(
             'item_title_color',
             [
-                'label'     => __('Title Color', 'filterable-gallery-elementor-pro'),
+                'label'     => __('Title Color', 'filterable-gallery-for-elementor'),
                 'type'      => Controls_Manager::COLOR,
                 'selectors' => [
                     '{{WRAPPER}} .fgep-item h4' => 'color: {{VALUE}}',
@@ -181,6 +181,22 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
             ]
         );
         $this->end_controls_section();
+    }
+
+    /**
+     * Fetches a list of Elementor templates to be used in a SELECT control.
+     *
+     * @return array Associative array of template IDs and names.
+     */
+    private function get_elementor_templates() {
+        $templates = \Elementor\Plugin::$instance->templates_manager->get_source('local')->get_items();
+        $options = ['' => __('— Select —', 'filterable-gallery-for-elementor')];
+        foreach ($templates as $template) {
+            if ('loop' === $template['type']) {
+                $options[$template['template_id']] = $template['title'];
+            }
+        }
+        return $options;
     }
 
     /**
@@ -193,6 +209,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $post_type    = !empty($settings['post_type']) ? sanitize_key($settings['post_type']) : 'post';
         $taxonomy     = !empty($settings['taxonomy_key']) ? sanitize_key($settings['taxonomy_key']) : 'category';
         $meta_key     = !empty($settings['meta_key']) ? sanitize_key($settings['meta_key']) : '';
+        $template_id  = !empty($settings['loop_template']) ? absint($settings['loop_template']) : 0;
 
         // Enqueue our assets. They were registered in the main plugin file.
         wp_enqueue_style('fgep-gallery-css');
@@ -202,12 +219,13 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
             'fgep-gallery-js',
             'fgep_ajax',
             [
-                'ajax_url'  => admin_url('admin-ajax.php'),
-                'nonce'     => wp_create_nonce('fgep_nonce'),
-                'per_page'  => $per_page,
-                'post_type' => $post_type,
-                'taxonomy'  => $taxonomy,
-                'meta_key'  => $meta_key,
+                'ajax_url'    => admin_url('admin-ajax.php'),
+                'nonce'       => wp_create_nonce('fgep_nonce'),
+                'per_page'    => $per_page,
+                'post_type'   => $post_type,
+                'taxonomy'    => $taxonomy,
+                'meta_key'    => $meta_key,
+                'template_id' => $template_id,
             ]
         );
 
@@ -236,7 +254,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
             <div class="fgep-filter">
 				<div class="filters-and-reset">
 					<div class="fgep-terms">
-						<a href="#" class="fgep-term active" data-term="all"><?php esc_html_e('All', 'filterable-gallery-elementor-pro'); ?></a>
+						<a href="#" class="fgep-term active" data-term="all"><?php esc_html_e('All', 'filterable-gallery-for-elementor'); ?></a>
 						<?php if (!empty($terms) && !is_wp_error($terms)) : ?>
 							<?php foreach ($terms as $term) : ?>
 								<a href="#" class="fgep-term" data-term="<?php echo esc_attr($term->slug); ?>">
@@ -252,7 +270,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
 							</a>
 					</div>
 				</div>
-                <input type="text" id="fgep-search" placeholder="<?php esc_attr_e('Search...', 'filterable-gallery-elementor-pro'); ?>" />
+                <input type="text" id="fgep-search" placeholder="<?php esc_attr_e('Search...', 'filterable-gallery-for-elementor'); ?>" />
             </div><!-- .fgep-filter -->
             <div class="fgep-container">
                 <?php
@@ -260,33 +278,11 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
                     echo '<div class="fgep-items">';
                     while ($query->have_posts()) {
                         $query->the_post();
-                        // Category slugs for data attribute.
-                        $cat_slugs = '';
-                        if (taxonomy_exists($taxonomy)) {
-                            $item_terms = wp_get_post_terms(get_the_ID(), $taxonomy, ['fields' => 'slugs']);
-                            if (!is_wp_error($item_terms) && !empty($item_terms)) {
-                                $cat_slugs = implode(' ', $item_terms);
-                            }
+                        if ($template_id) {
+                            echo \Elementor\Plugin::$instance->frontend->get_builder_content_for_display($template_id);
+                        } else {
+                            echo \FGEP_Plugin::get_item_html($taxonomy, $meta_key);
                         }
-                        // Featured image URL.
-                        $thumb_url = get_the_post_thumbnail_url(get_the_ID(), 'large');
-                        // Video URL from meta.
-                        $video_url = $meta_key ? get_post_meta(get_the_ID(), $meta_key, true) : '';
-                        // Description/excerpt.
-                        $desc = has_excerpt() ? get_the_excerpt() : wp_trim_words(get_the_content(), 30, '');
-                        // Tags list (names).
-                        $tags_list = wp_get_post_terms(get_the_ID(), $taxonomy, ['fields' => 'names']);
-                        $tags_str  = !empty($tags_list) && !is_wp_error($tags_list) ? implode(', ', $tags_list) : '';
-                        ?>
-                        <div class="fgep-item" data-categories="<?php echo esc_attr($cat_slugs); ?>" data-video="<?php echo esc_attr($video_url); ?>" data-title="<?php echo esc_attr(get_the_title()); ?>" data-description="<?php echo esc_attr($desc); ?>" data-tags="<?php echo esc_attr($tags_str); ?>">
-                            <?php if ($thumb_url) { ?>
-                                <img src="<?php echo esc_url($thumb_url); ?>" alt="<?php echo esc_attr(get_the_title()); ?>" loading="lazy" />
-                            <?php } else { ?>
-                                <div class="fgep-placeholder"></div>
-                            <?php } ?>
-                            <h4 class="fgep-title"><?php echo esc_html(get_the_title()); ?></h4>
-                        </div>
-                        <?php
                     }
                     echo '</div><!-- .fgep-items -->';
                     // Pagination controls.
@@ -300,7 +296,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
                         echo '</div><!-- .fgep-pagination -->';
                     }
                 } else {
-                    echo '<p class="fgep-no-results">' . esc_html__('No items found.', 'filterable-gallery-elementor-pro') . '</p>';
+                    echo '<p class="fgep-no-results">' . esc_html__('No items found.', 'filterable-gallery-for-elementor') . '</p>';
                 }
                 wp_reset_postdata();
                 ?>
