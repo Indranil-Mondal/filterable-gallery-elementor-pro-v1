@@ -3,7 +3,7 @@ Contributors: (a URL to your WordPress.org profile)
 Tags: elementor, gallery, filter, ajax, search, video
 Requires at least: 5.0
 Tested up to: 6.0
-Stable tag: 2.1.3
+Stable tag: 2.1.4
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -21,12 +21,12 @@ This plugin adds a **Filterable Gallery** widget to Elementor that lets you disp
 *   **Live Search** – A search box filters the results as you type. Search queries, term selection and pagination all work together.
 *   **AJAX Pagination** – When there are more posts than fit on one page, numbered pagination links appear. Clicking a page number fetches the next set of posts without reloading.
 *   **Video Lightbox** – If your posts contain a custom field (meta key) with a video URL (e.g. created via ACF), clicking an item opens a modal showing the video along with the post’s title, description and tags.
-*   **Customisable Cards** – Each card shows the post’s featured image (or a placeholder), title and inherits global colours/typography from your theme. (Loop template support is not implemented in this version.)
+*   **Customisable Cards** – Use a custom Elementor loop template to design your gallery items, or use the default style provided by the plugin.
 
 == Installation ==
 
 1.  In your WordPress admin, go to **Plugins → Add New → Upload Plugin**.
-2.  Upload the ZIP file provided (`filterable-gallery-elementor-pro-v2.1.3.zip`).
+2.  Upload the ZIP file provided (`filterable-gallery-elementor-pro-v2.1.4.zip`).
 3.  Activate the plugin.
 4.  Ensure you have Elementor installed and activated. Elementor Pro is **not** strictly required, but ACF or a similar plugin is needed if you wish to use a video meta field.
 
@@ -41,7 +41,7 @@ This plugin adds a **Filterable Gallery** widget to Elementor that lets you disp
     *   **Post Type** – Choose which post type to query (e.g. *post*, *page*, *product*).
     *   **Taxonomy Slug** – The taxonomy used for categories (default: `category`). This must be hierarchical for the sub‑term filter to work.
     *   **Video Meta Key** – (Optional) The custom field key storing the video URL. When provided, clicking a card opens a lightbox showing the video and post details.
-    *   **Loop Template ID** – (Optional) Placeholder for future support of Elementor loop templates. This version does not use it.
+    *   **Loop Template** – (Optional) Select an Elementor loop template to use for the gallery items. If none is selected, a default layout will be used.
 4.  Style the filter bar, items and modal via the widget’s **Style** tab or through your theme’s CSS.
 
 = How do I create a video meta field? =
@@ -53,6 +53,16 @@ To display a video in the lightbox, you’ll need a custom field storing the vid
 3.  In the widget settings, set **Video Meta Key** to `video_url` (or your chosen name).
 4.  When editing posts, enter a valid video URL (YouTube/Vimeo/MP4). Supported hosts embed via `<iframe>` automatically.
 
+= How do I use a custom Elementor loop template? =
+
+To use a custom Elementor loop template for your gallery items, you first need to create one:
+
+1.  In your WordPress admin, go to **Templates → Add New**.
+2.  Select **Loop** as the template type and give it a name.
+3.  Design your template using Elementor. You can use dynamic tags to display the post title, featured image, and any other post data.
+4.  Save the template.
+5.  Edit the **Filterable Gallery** widget and select your new template from the **Loop Template** dropdown.
+
 == Screenshots ==
 
 1.  The filterable gallery widget in action.
@@ -61,10 +71,13 @@ To display a video in the lightbox, you’ll need a custom field storing the vid
 
 == Changelog ==
 
+= 2.1.4 =
+* Added support for Elementor loop templates.
+
 = 2.1.3 =
 * Initial release.
 
 == Upgrade Notice ==
 
-= 2.1.3 =
-Initial release.
+= 2.1.4 =
+This version adds support for Elementor loop templates. You can now select a custom template to use for your gallery items.

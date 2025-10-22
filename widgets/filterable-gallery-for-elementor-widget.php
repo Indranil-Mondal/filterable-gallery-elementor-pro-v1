@@ -115,14 +115,14 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
             ]
         );
 
-        // Optional control for Elementor loop template ID (not currently implemented).
+        // Let user select an Elementor loop template.
         $this->add_control(
-            'loop_id',
+            'loop_template',
             [
-                'label'       => __('Loop Template ID', 'filterable-gallery-for-elementor'),
-                'type'        => Controls_Manager::NUMBER,
-                'default'     => '',
-                'description' => __('Optional: supply an Elementor loop template ID for card design (not used in this version).', 'filterable-gallery-for-elementor'),
+                'label'       => __('Loop Template', 'filterable-gallery-for-elementor'),
+                'type'        => \Elementor\Controls_Manager::SELECT,
+                'options'     => $this->get_elementor_templates(),
+                'description' => __('Select an Elementor template to use for the gallery items. If none is selected, a default layout will be used.', 'filterable-gallery-for-elementor'),
             ]
         );
 
@@ -184,6 +184,22 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
     }
 
     /**
+     * Fetches a list of Elementor templates to be used in a SELECT control.
+     *
+     * @return array Associative array of template IDs and names.
+     */
+    private function get_elementor_templates() {
+        $templates = \Elementor\Plugin::$instance->templates_manager->get_source('local')->get_items();
+        $options = ['' => __('— Select —', 'filterable-gallery-for-elementor')];
+        foreach ($templates as $template) {
+            if ('loop' === $template['type']) {
+                $options[$template['template_id']] = $template['title'];
+            }
+        }
+        return $options;
+    }
+
+    /**
      * Render the widget on the front end.
      */
     protected function render() {
@@ -193,6 +209,7 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
         $post_type    = !empty($settings['post_type']) ? sanitize_key($settings['post_type']) : 'post';
         $taxonomy     = !empty($settings['taxonomy_key']) ? sanitize_key($settings['taxonomy_key']) : 'category';
         $meta_key     = !empty($settings['meta_key']) ? sanitize_key($settings['meta_key']) : '';
+        $template_id  = !empty($settings['loop_template']) ? absint($settings['loop_template']) : 0;
 
         // Enqueue our assets. They were registered in the main plugin file.
         wp_enqueue_style('fgep-gallery-css');
@@ -202,12 +219,13 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
             'fgep-gallery-js',
             'fgep_ajax',
             [
-                'ajax_url'  => admin_url('admin-ajax.php'),
-                'nonce'     => wp_create_nonce('fgep_nonce'),
-                'per_page'  => $per_page,
-                'post_type' => $post_type,
-                'taxonomy'  => $taxonomy,
-                'meta_key'  => $meta_key,
+                'ajax_url'    => admin_url('admin-ajax.php'),
+                'nonce'       => wp_create_nonce('fgep_nonce'),
+                'per_page'    => $per_page,
+                'post_type'   => $post_type,
+                'taxonomy'    => $taxonomy,
+                'meta_key'    => $meta_key,
+                'template_id' => $template_id,
             ]
         );
 
@@ -260,7 +278,11 @@ class FGEP_Filterable_Gallery_Widget extends Widget_Base {
                     echo '<div class="fgep-items">';
                     while ($query->have_posts()) {
                         $query->the_post();
-                        echo \FGEP_Plugin::get_item_html($taxonomy, $meta_key);
+                        if ($template_id) {
+                            echo \Elementor\Plugin::$instance->frontend->get_builder_content_for_display($template_id);
+                        } else {
+                            echo \FGEP_Plugin::get_item_html($taxonomy, $meta_key);
+                        }
                     }
                     echo '</div><!-- .fgep-items -->';
                     // Pagination controls.

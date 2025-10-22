@@ -27,7 +27,8 @@
             per_page: fgep_ajax.per_page || 6,
             post_type: fgep_ajax.post_type,
             taxonomy: fgep_ajax.taxonomy,
-            meta_key: fgep_ajax.meta_key
+            meta_key: fgep_ajax.meta_key,
+            template_id: fgep_ajax.template_id || 0
         };
         $.ajax({
             url: fgep_ajax.ajax_url,

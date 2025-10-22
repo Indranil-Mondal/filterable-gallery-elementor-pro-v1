@@ -161,6 +161,7 @@ class FGEP_Plugin {
         $post_type = isset($_POST['post_type']) ? sanitize_key($_POST['post_type']) : 'post';
         $taxonomy  = isset($_POST['taxonomy']) ? sanitize_key($_POST['taxonomy']) : '';
         $meta_key  = isset($_POST['meta_key']) ? sanitize_key($_POST['meta_key']) : '';
+        $template_id = isset($_POST['template_id']) ? absint($_POST['template_id']) : 0;
 
         // Build query arguments for retrieving posts.
         $args = [
@@ -192,7 +193,11 @@ class FGEP_Plugin {
             echo '<div class="fgep-items">';
             while ($query->have_posts()) {
                 $query->the_post();
-                echo self::get_item_html($taxonomy, $meta_key);
+                if ($template_id) {
+                    echo \Elementor\Plugin::$instance->frontend->get_builder_content_for_display($template_id);
+                } else {
+                    echo self::get_item_html($taxonomy, $meta_key);
+                }
             }
             echo '</div><!-- .fgep-items -->';
         } else {
